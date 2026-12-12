@@ -4,7 +4,6 @@ communities).
 """
 
 from collections import defaultdict
-from itertools import combinations
 from math import isfinite, log2
 
 import networkx as nx
@@ -956,8 +955,8 @@ def partition_quality(G, partition):
     intra-community edges plus inter-community non-edges divided by the total
     number of potential edges.
 
-    This algorithm has complexity $O(C^2 + L)$ where C is the number of
-    communities and L is the number of links.
+    This algorithm takes $O(N + L + C)$ time, where N is the number of
+    nodes, L is the number of links, and C is the number of communities.
 
     Parameters
     ----------
@@ -999,10 +998,12 @@ def partition_quality(G, partition):
 
     # `performance` is not defined for multigraphs
     if not G.is_multigraph():
-        # Iterate over the communities, quadratic, to calculate `possible_inter_community_edges`
-        possible_inter_community_edges = sum(
-            len(p1) * len(p2) for p1, p2 in combinations(partition, 2)
-        )
+        # Pair each community with all previously seen vertices at once.
+        possible_inter_community_edges = 0
+        seen = 0
+        for community in partition:
+            possible_inter_community_edges += seen * len(community)
+            seen += len(community)
 
         if G.is_directed():
             possible_inter_community_edges *= 2
